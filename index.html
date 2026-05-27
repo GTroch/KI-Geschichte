@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Es war einmal… – KI in der Kiste</title>
+<style>
+/* ============================================================
+   RESET & CUSTOM PROPERTIES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:        #1B3A5C;
+  --navy-light:  #2a5280;
+  --amber:       #C8951A;
+  --amber-light: #F5C842;
+  --amber-bg:    #FEF9F0;
+  --white:       #ffffff;
+  --bg:          #F2F5F9;
+  --border:      #DDD5C0;
+  --gray:        #6c757d;
+  --gray-light:  #e9ecef;
+  --correct:     #27AE60;
+  --wrong:       #E74C3C;
+  --selected:    #F5C842;
+
+  /* Pair colours — 10 distinct colours */
+  --p0: #E74C3C; --p1: #3498DB; --p2: #2ECC71; --p3: #9B59B6;
+  --p4: #E67E22; --p5: #1ABC9C; --p6: #F39C12; --p7: #2980B9;
+  --p8: #8E44AD; --p9: #16A085;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  color: var(--navy);
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.app-header {
+  background: var(--navy);
+  color: #fff;
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  box-shadow: 0 2px 10px rgba(0,0,0,.25);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.header-icon { font-size: 1.8rem; line-height: 1; }
+.header-text h1 {
+  font-size: 1.2rem; font-weight: 800; letter-spacing: -.3px;
+}
+.header-text p { font-size: .75rem; opacity: .7; margin-top: 2px; }
+.header-badge {
+  margin-left: auto;
+  background: var(--amber);
+  color: var(--navy);
+  font-size: .75rem;
+  font-weight: 800;
+  padding: .3rem .8rem;
+  border-radius: 50px;
+}
+
+/* ============================================================
+   TAB NAV
+   ============================================================ */
+.tab-bar {
+  background: var(--navy-light);
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0;
+  position: sticky;
+  top: 60px;
+  z-index: 100;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  background: none;
+  border: none;
+  color: rgba(255,255,255,.6);
+  padding: .7rem 1.2rem;
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.tab-btn:hover    { color: rgba(255,255,255,.9); }
+.tab-btn.active   {
+  color: var(--amber-light);
+  border-bottom-color: var(--amber-light);
+  background: rgba(255,255,255,.06);
+}
+
+/* ============================================================
+   PANELS
+   ============================================================ */
+.panel { display: none; padding: 1.5rem 1rem 3rem; max-width: 1000px; margin: 0 auto; }
+.panel.active { display: block; }
+
+/* ============================================================
+   WELCOME PANEL
+   ============================================================ */
+.welcome-hero {
+  background: var(--white);
+  border-radius: 20px;
+  padding: 2.5rem 2rem;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,.08);
+  margin-bottom: 1.5rem;
+}
+.welcome-hero .w-emoji { font-size: 3.5rem; display: block; margin-bottom: .8rem; }
+.welcome-hero h2 {
+  font-size: 1.9rem; font-weight: 900;
+  color: var(--navy); margin-bottom: .4rem;
+}
+.welcome-hero .w-sub {
+  font-size: 1rem; color: var(--amber); font-weight: 700; margin-bottom: 1.5rem;
+}
+
+.infobox {
+  background: var(--amber-bg);
+  border-left: 4px solid var(--amber);
+  border-radius: 0 12px 12px 0;
+  padding: 1rem 1.2rem;
+  text-align: left;
+  margin-bottom: 1.5rem;
+}
+.infobox h3 { font-size: .95rem; margin-bottom: .5rem; }
+.infobox ol  { padding-left: 1.2rem; font-size: .9rem; line-height: 1.9; }
+
+.bandolino-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+.bando-card {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 1.5rem;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition: all .2s;
+  text-align: left;
+}
+.bando-card:hover {
+  border-color: var(--amber);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(200,149,26,.2);
+}
+.bando-card .bc-num {
+  font-size: .75rem; font-weight: 800; text-transform: uppercase;
+  color: var(--amber); margin-bottom: .4rem;
+}
+.bando-card h3 { font-size: 1rem; font-weight: 800; margin-bottom: .4rem; }
+.bando-card p  { font-size: .85rem; color: var(--gray); }
+
+/* ============================================================
+   BANDOLINO PANEL
+   ============================================================ */
+.bando-header {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 1.2rem 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.bando-header h2 { font-size: 1.2rem; font-weight: 900; margin-bottom: .3rem; }
+.bando-header p  { font-size: .88rem; color: var(--gray); }
+.bando-header .task-label {
+  display: inline-block;
+  background: var(--amber);
+  color: var(--navy);
+  font-size: .78rem;
+  font-weight: 800;
+  padding: .2rem .7rem;
+  border-radius: 50px;
+  margin-bottom: .6rem;
+}
+
+/* Instruction bar */
+.hint-bar {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  background: var(--amber-bg);
+  border: 1.5px dashed var(--amber);
+  border-radius: 12px;
+  padding: .7rem 1rem;
+  font-size: .85rem;
+  margin-bottom: 1.25rem;
+}
+.hint-bar .hint-icon { font-size: 1.2rem; flex-shrink: 0; }
+
+/* Matching layout */
+.match-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+@media (max-width: 600px) { .match-grid { grid-template-columns: 1fr; } }
+
+.match-col-title {
+  font-size: .78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--gray);
+  margin-bottom: .5rem;
+  padding-left: .3rem;
+}
+
+.match-item {
+  background: var(--white);
+  border: 2.5px solid var(--border);
+  border-radius: 14px;
+  padding: .9rem 1rem;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, transform .12s;
+  margin-bottom: .5rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  font-size: .9rem;
+  line-height: 1.45;
+  font-weight: 600;
+  min-height: 56px;
+}
+.match-item:hover:not(.checked-correct):not(.checked-wrong) {
+  border-color: var(--amber);
+  transform: translateX(2px);
+}
+.match-item.selected {
+  border-color: var(--selected);
+  background: #FFFAED;
+  box-shadow: 0 0 0 3px rgba(245,200,66,.35);
+}
+.match-item.paired {
+  background: #F8F9FF;
+}
+.match-item.checked-correct {
+  border-color: var(--correct);
+  background: #EAFAF1;
+  cursor: default;
+}
+.match-item.checked-wrong {
+  border-color: var(--wrong);
+  background: #FDEDEC;
+  cursor: default;
+}
+.match-item.checked-unmatched {
+  opacity: .5;
+  cursor: default;
+}
+
+.pair-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid rgba(0,0,0,.15);
+}
+.pair-dot.empty { background: #D8D8D8; border: 2px dashed #999; }
+
+.check-icon {
+  margin-left: auto;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+/* Correct answer note */
+.correct-note {
+  font-size: .78rem;
+  color: var(--wrong);
+  font-weight: 700;
+  margin-top: .25rem;
+}
+
+/* Action bar */
+.action-bar {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.btn-check {
+  background: var(--navy);
+  color: #fff;
+  border: none;
+  padding: .75rem 2rem;
+  border-radius: 50px;
+  font-size: .95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all .2s;
+  box-shadow: 0 3px 12px rgba(27,58,92,.3);
+}
+.btn-check:hover:not(:disabled) { background: var(--navy-light); }
+.btn-check:disabled { opacity: .4; cursor: default; }
+
+.btn-reset-bando {
+  background: var(--white);
+  border: 2px solid var(--navy);
+  color: var(--navy);
+  padding: .7rem 1.5rem;
+  border-radius: 50px;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-reset-bando:hover { background: var(--navy); color: #fff; }
+
+.score-badge {
+  background: var(--amber-bg);
+  border: 2px solid var(--amber);
+  color: var(--navy);
+  padding: .5rem 1rem;
+  border-radius: 50px;
+  font-size: .9rem;
+  font-weight: 800;
+  display: none;
+}
+.score-badge.visible { display: inline-block; }
+
+/* ============================================================
+   INFO / TIMELINE PANEL
+   ============================================================ */
+.timeline {
+  position: relative;
+  padding-left: 2.5rem;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: .9rem;
+  top: 0; bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, var(--amber), var(--navy));
+  border-radius: 99px;
+}
+.tl-item {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+.tl-dot {
+  position: absolute;
+  left: -2.5rem;
+  top: .3rem;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: 3px solid var(--white);
+  box-shadow: 0 0 0 2px var(--amber);
+}
+.tl-card {
+  background: var(--white);
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+}
+.tl-year {
+  font-size: .8rem;
+  font-weight: 900;
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-bottom: .25rem;
+}
+.tl-text { font-size: .9rem; line-height: 1.6; }
+.tl-tag {
+  display: inline-block;
+  font-size: .72rem;
+  font-weight: 700;
+  padding: .1rem .5rem;
+  border-radius: 50px;
+  margin-top: .4rem;
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 1px solid var(--amber);
+}
+
+.info-section-title {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--navy);
+  margin-bottom: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.flops-table {
+  background: var(--white);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  margin-bottom: 1.5rem;
+}
+.flops-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+}
+.flops-table th {
+  background: var(--navy);
+  color: #fff;
+  padding: .7rem 1rem;
+  text-align: left;
+  font-weight: 800;
+  font-size: .82rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.flops-table td {
+  padding: .7rem 1rem;
+  border-bottom: 1px solid var(--gray-light);
+}
+.flops-table tr:last-child td { border-bottom: none; }
+.flops-table tr:hover td { background: var(--amber-bg); }
+.flops-val {
+  font-weight: 800;
+  color: var(--amber);
+  white-space: nowrap;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes popIn {
+  0%   { transform: scale(.9); opacity: .5; }
+  60%  { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop-in { animation: popIn .25s ease forwards; }
+
+/* ============================================================
+   PRINT
+   ============================================================ */
+@media print {
+  .app-header, .tab-bar, .action-bar, .hint-bar { display: none !important; }
+  .panel { display: block !important; }
+  body { background: #fff; }
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 500px) {
+  .welcome-hero { padding: 1.8rem 1.2rem; }
+  .welcome-hero h2 { font-size: 1.5rem; }
+  .bandolino-overview { grid-template-columns: 1fr; }
+  .match-item { font-size: .82rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========================================================
+     HEADER
+     ======================================================== -->
+<header class="app-header">
+  <div class="header-icon">🕰️</div>
+  <div class="header-text">
+    <h1>Es war einmal… – KI-Geschichte</h1>
+    <p>KI in der Kiste · FAU Erlangen-Nürnberg</p>
+  </div>
+  <div class="header-badge">Bandolino</div>
+</header>
+
+<!-- ========================================================
+     TAB NAV
+     ======================================================== -->
+<nav class="tab-bar" id="tab-bar">
+  <button class="tab-btn active" onclick="showTab('start')">🏠 Start</button>
+  <button class="tab-btn" onclick="showTab('b1')">📅 Bandolino 1</button>
+  <button class="tab-btn" onclick="showTab('b2')">⚡ Bandolino 2</button>
+  <button class="tab-btn" onclick="showTab('b3')">🤖 Bandolino 3</button>
+  <button class="tab-btn" onclick="showTab('info')">📖 Infotext</button>
+</nav>
+
+<!-- ========================================================
+     PANEL: START
+     ======================================================== -->
+<div id="panel-start" class="panel active">
+  <div class="welcome-hero">
+    <span class="w-emoji">🕰️ 🤖 📅</span>
+    <h2>Es war einmal…</h2>
+    <p class="w-sub">Historische Fakten zur Künstlichen Intelligenz</p>
+    <div class="infobox">
+      <h3>🎯 So funktioniert das digitale Bandolino:</h3>
+      <ol>
+        <li>Wähle ein Bandolino (1, 2 oder 3) über die Tabs oben.</li>
+        <li>Klicke ein Element auf der <strong>linken Seite</strong> an – es wird markiert.</li>
+        <li>Klicke dann das passende Element auf der <strong>rechten Seite</strong> – die Verbindung wird gesetzt.</li>
+        <li>Wenn du fertig bist, klicke <strong>„Überprüfen"</strong> – du siehst sofort, was richtig ist.</li>
+        <li>Den <strong>Infotext</strong> findest du im letzten Tab – er hilft dir bei den Aufgaben!</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="bandolino-overview">
+    <div class="bando-card" onclick="showTab('b1')">
+      <div class="bc-num">Bandolino 1</div>
+      <h3>📅 Historische Ereignisse</h3>
+      <p>Ordne 10 historischen Ereignissen rund um KI die richtige Jahreszahl zu.</p>
+    </div>
+    <div class="bando-card" onclick="showTab('b2')">
+      <div class="bc-num">Bandolino 2</div>
+      <h3>⚡ Rechenleistung</h3>
+      <p>Ordne 5 Computern die richtige Anzahl an Rechenoperationen pro Sekunde zu.</p>
+    </div>
+    <div class="bando-card" onclick="showTab('b3')">
+      <div class="bc-num">Bandolino 3</div>
+      <h3>🤖 KI-Anwendungen</h3>
+      <p>Ordne 5 KI-Anwendungen ihren wichtigsten technischen Voraussetzungen zu.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================
+     PANEL: BANDOLINO 1
+     ======================================================== -->
+<div id="panel-b1" class="panel">
+  <div class="bando-header">
+    <div class="task-label">Bandolino 1</div>
+    <h2>📅 Historische Ereignisse → Jahreszahlen</h2>
+    <p>Ordne jedem historischen Ereignis die richtige Jahreszahl zu.</p>
+  </div>
+  <div class="hint-bar">
+    <span class="hint-icon">💡</span>
+    <span>Klicke zuerst ein <strong>Ereignis</strong> (links), dann die passende <strong>Jahreszahl</strong> (rechts). Nutze den <strong>Infotext</strong>-Tab für Hilfe!</span>
+  </div>
+  <div class="match-grid">
+    <div>
+      <div class="match-col-title">🔵 Ereignis</div>
+      <div id="b1-left"></div>
+    </div>
+    <div>
+      <div class="match-col-title">🟡 Jahreszahl</div>
+      <div id="b1-right"></div>
+    </div>
+  </div>
+  <div class="action-bar">
+    <button class="btn-check" id="b1-check" onclick="checkBandolino(1)" disabled>Überprüfen ✓</button>
+    <button class="btn-reset-bando" onclick="resetBandolino(1)">↺ Zurücksetzen</button>
+    <div class="score-badge" id="b1-score"></div>
+  </div>
+</div>
+
+<!-- ========================================================
+     PANEL: BANDOLINO 2
+     ======================================================== -->
+<div id="panel-b2" class="panel">
+  <div class="bando-header">
+    <div class="task-label">Bandolino 2</div>
+    <h2>⚡ Rechner → Rechenoperationen (FLOPS)</h2>
+    <p>Ordne den Rechnern die richtige Anzahl an möglichen Rechenoperationen pro Sekunde zu.</p>
+  </div>
+  <div class="hint-bar">
+    <span class="hint-icon">💡</span>
+    <span>FLOPS = <em>Floating Point Operations Per Second</em> = Anzahl der Rechenoperationen pro Sekunde. Klicke zuerst einen <strong>Computer</strong> (links), dann den passenden <strong>FLOPS-Wert</strong> (rechts).</span>
+  </div>
+  <div class="match-grid">
+    <div>
+      <div class="match-col-title">🖥️ Computer</div>
+      <div id="b2-left"></div>
+    </div>
+    <div>
+      <div class="match-col-title">⚡ Rechenleistung</div>
+      <div id="b2-right"></div>
+    </div>
+  </div>
+  <div class="action-bar">
+    <button class="btn-check" id="b2-check" onclick="checkBandolino(2)" disabled>Überprüfen ✓</button>
+    <button class="btn-reset-bando" onclick="resetBandolino(2)">↺ Zurücksetzen</button>
+    <div class="score-badge" id="b2-score"></div>
+  </div>
+</div>
+
+<!-- ========================================================
+     PANEL: BANDOLINO 3
+     ======================================================== -->
+<div id="panel-b3" class="panel">
+  <div class="bando-header">
+    <div class="task-label">Bandolino 3</div>
+    <h2>🤖 KI-Anwendungen → Technische Voraussetzungen</h2>
+    <p>Ordne den KI-Anwendungen ihre wichtigsten technischen Voraussetzungen zu.</p>
+  </div>
+  <div class="hint-bar">
+    <span class="hint-icon">💡</span>
+    <span>Was braucht jede KI-Anwendung technisch? Klicke zuerst eine <strong>Anwendung</strong> (links), dann die passende <strong>Voraussetzung</strong> (rechts).</span>
+  </div>
+  <div class="match-grid">
+    <div>
+      <div class="match-col-title">🤖 KI-Anwendung</div>
+      <div id="b3-left"></div>
+    </div>
+    <div>
+      <div class="match-col-title">🔧 Technische Voraussetzung</div>
+      <div id="b3-right"></div>
+    </div>
+  </div>
+  <div class="action-bar">
+    <button class="btn-check" id="b3-check" onclick="checkBandolino(3)" disabled>Überprüfen ✓</button>
+    <button class="btn-reset-bando" onclick="resetBandolino(3)">↺ Zurücksetzen</button>
+    <div class="score-badge" id="b3-score"></div>
+  </div>
+</div>
+
+<!-- ========================================================
+     PANEL: INFOTEXT
+     ======================================================== -->
+<div id="panel-info" class="panel">
+
+  <div class="info-section-title">📅 KI-Zeitstrahl</div>
+  <div class="timeline">
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">Um 1748</div>
+        <div class="tl-text">Erste Quellen beschäftigen sich mit der Idee, <strong>intelligente Maschinen zu konstruieren</strong>.</div>
+        <span class="tl-tag">Idee &amp; Philosophie</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">1941</div>
+        <div class="tl-text">Konrad Zuse entwickelt den ersten funktionsfähigen Digitalrechner: die <strong>ZUSE Z3</strong>. Sie schafft <strong>2 FLOPS</strong> (Rechenoperationen pro Sekunde).</div>
+        <span class="tl-tag">Hardware</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">1950</div>
+        <div class="tl-text"><strong>Alan Turing</strong> entwickelt den <em>Turingtest</em>: Kann eine Maschine so mit einem Menschen kommunizieren, dass man sie nicht von einem Menschen unterscheiden kann?</div>
+        <span class="tl-tag">Turingtest</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">1956</div>
+        <div class="tl-text">Auf einer Forschungskonferenz entsteht der Begriff <strong>„Künstliche Intelligenz"</strong>. Ziel: Herausfinden, wie man Maschinen intelligent machen kann.</div>
+        <span class="tl-tag">Begriff KI</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">1966</div>
+        <div class="tl-text">Der Chatbot <strong>Eliza</strong> schafft es als erster, in simulierten Therapie-Gesprächen <strong>sinnvolle Dialoge mit Menschen</strong> zu führen.</div>
+        <span class="tl-tag">Erster Chatbot</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">1976</div>
+        <div class="tl-text">Ärzte arbeiten mit der Unterstützung des KI-Systems <strong>MYCIN</strong>: Es diagnostiziert mit einer großen Sammlung von Medizin-Fakten und Regeln <strong>Blutkrankheiten</strong>.</div>
+        <span class="tl-tag">Medizin-KI</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">1981</div>
+        <div class="tl-text">Der <strong>erste PC von IBM</strong> kommt auf den Markt. Computer werden im Büro immer häufiger eingesetzt. Der eingesetzte Intel-8088-Prozessor schafft <strong>50 KiloFLOPS</strong>.</div>
+        <span class="tl-tag">Erster PC</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">1992</div>
+        <div class="tl-text">In Deutschland fährt das <strong>erste autonome Auto</strong> im Straßenverkehr – ein Lieferwagen voller Technik. Vollständig sicher funktioniert autonomes Fahren bis heute nicht.</div>
+        <span class="tl-tag">Autonomes Fahren</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">1997</div>
+        <div class="tl-text">Das KI-System <strong>Deep Blue</strong> schlägt den Schachweltmeister. Damit zeigt eine Maschine erstmals überlegene Leistung im Schach gegen den besten Menschen.</div>
+        <span class="tl-tag">Schach-KI</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">2000–2008</div>
+        <div class="tl-text"><strong>Desktop-PCs</strong> ziehen in jeden Haushalt ein. Mit <strong>6 GigaFLOPS</strong> sind die Pentium-4-Prozessoren schon ziemlich schnell.</div>
+        <span class="tl-tag">Heimcomputer</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">2014</div>
+        <div class="tl-text">Das <strong>Samsung Galaxy S5</strong> schafft <strong>142 GigaFLOPS</strong>. Gesichtserkennung ist erstmals in Echtzeit in Videos möglich – dank sehr genauer Sensoren und KI-Algorithmen.</div>
+        <span class="tl-tag">Smartphone</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">2015</div>
+        <div class="tl-text">Amazon veröffentlicht den intelligenten Sprachassistenten <strong>Alexa</strong>. KI-gestützte Assistenten halten Einzug in die Wohnzimmer.</div>
+        <span class="tl-tag">Sprachassistent</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">2016</div>
+        <div class="tl-text">Das KI-System <strong>AlphaGo</strong> schlägt den Europameister im Brettspiel <em>GO</em>. AlphaGo lernt durch unzählige Spiele gegen sich selbst – ein Beispiel für <em>lernende Systeme</em>.</div>
+        <span class="tl-tag">Lernende Systeme</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">2017</div>
+        <div class="tl-text">Der Übersetzungsdienst <strong>DeepL</strong> kommt auf den Markt. Er erzeugt Übersetzungen mit Hilfe von KI-Algorithmen.</div>
+        <span class="tl-tag">KI-Übersetzung</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">2018</div>
+        <div class="tl-text">Die <strong>FakeApp</strong> ermöglicht mit KI den Austausch von Gesichtern in Videos (<em>Deep Fakes</em>). Dazu braucht es <strong>superschnelle Spezialprozessoren</strong> – sonst dauert die Videoerstellung zu lange.</div>
+        <span class="tl-tag">Deep Fake</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div class="tl-year">2020</div>
+        <div class="tl-text">Der Supercomputer <strong>Fugaku</strong> wird in Japan in Betrieb genommen. Er rechnet mit <strong>442 PetaFLOPS</strong> und eignet sich besonders für die Analyse riesiger Datenmengen (<em>Big Data</em>).</div>
+        <span class="tl-tag">Supercomputer</span>
+      </div>
+    </div>
+
+  </div><!-- .timeline -->
+
+  <!-- FLOPS Reference Table -->
+  <div class="info-section-title" style="margin-top:2rem">⚡ FLOPS-Übersicht</div>
+  <div class="flops-table">
+    <table>
+      <thead>
+        <tr>
+          <th>Gerät</th>
+          <th>Jahr</th>
+          <th>Rechenleistung</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>ZUSE Z3</td><td>1941</td><td class="flops-val">2 FLOPS</td></tr>
+        <tr><td>Erster PC von IBM (Intel 8088)</td><td>1981</td><td class="flops-val">50 KiloFLOPS</td></tr>
+        <tr><td>Desktop-PC (Pentium 4)</td><td>~2000</td><td class="flops-val">6 GigaFLOPS</td></tr>
+        <tr><td>Samsung Galaxy S5</td><td>2014</td><td class="flops-val">142 GigaFLOPS</td></tr>
+        <tr><td>Fugaku (Supercomputer)</td><td>2020</td><td class="flops-val">442 PetaFLOPS</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- KI Applications Reference -->
+  <div class="info-section-title">🔧 KI-Anwendungen &amp; ihre Voraussetzungen</div>
+  <div class="flops-table">
+    <table>
+      <thead>
+        <tr><th>KI-Anwendung</th><th>Wichtigste Voraussetzung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>🚗 Autonomes Fahren</td><td>Vernetzung einzelner Systeme</td></tr>
+        <tr><td>🎭 Deep Fake</td><td>Superschnelle Spezialprozessoren</td></tr>
+        <tr><td>👁️ Gesichtserkennung</td><td>Sehr genaue Sensoren</td></tr>
+        <tr><td>🧠 Lernende Systeme</td><td>Neue Arten von Algorithmen</td></tr>
+        <tr><td>📊 Big Data</td><td>Speicherkapazität</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- #panel-info -->
+
+
+<!-- ========================================================
+     JAVASCRIPT
+     ======================================================== -->
+<script>
+/* ----------------------------------------------------------
+   BANDOLINO DATA
+   answers[i] = index in `right[]` that correctly matches left[i]
+   ---------------------------------------------------------- */
+const BANDOLINOS = {
+  1: {
+    left: [
+      'Der Begriff „Künstliche Intelligenz" wird zum ersten Mal verwendet.',
+      'Ein Chatbot kann zum ersten Mal sinnvolle Unterhaltungen mit Menschen führen.',
+      'Menschen schreiben zum ersten Mal über die Idee, intelligente Maschinen zu konstruieren.',
+      'Das KI-System AlphaGo schlägt den Europameister im Brettspiel GO.',
+      'Das KI-System Deep Blue gewinnt im Schach gegen den Schachweltmeister.',
+      'Alan Turing entwirft den Turingtest.',
+      'Das Computersystem MYCIN unterstützt Ärzte bei der Behandlung von Blutkrankheiten.',
+      'Amazon veröffentlicht den intelligenten Assistenten Alexa.',
+      'In Deutschland fährt das erste autonome Auto im Straßenverkehr.',
+      'Der Übersetzungsdienst DeepL kommt auf den Markt.',
+    ],
+    right: ['1748','1950','1956','1966','1976','1992','1997','2015','2016','2017'],
+    //          0      1      2      3      4      5      6      7      8      9
+    answers:   [2,     3,     0,     8,     6,     1,     4,     7,     5,     9],
+    // left[0]="Begriff KI"→right[2]="1956", left[1]="Chatbot"→right[3]="1966", etc.
+  },
+  2: {
+    left: [
+      'ZUSE Z3 (1941)\nErster funktionsfähiger Digitalrechner',
+      'Erster PC von IBM (1981)\nIntel-8088-Prozessor',
+      'Desktop-PC (Anfang der 2000er)\nPentium-4-Prozessor',
+      'Samsung Galaxy S5 (2014)\nAndroid-Smartphone (Qualcomm Krait 400)',
+      'Fugaku (2020)\nSupercomputer der neusten Generation',
+    ],
+    right:   ['2 FLOPS','50 KiloFLOPS','6 GigaFLOPS','142 GigaFLOPS','442 PetaFLOPS'],
+    //            0           1               2               3               4
+    answers:     [0,          1,              2,              3,              4],
+  },
+  3: {
+    left: [
+      '🚗 Autonomes Fahren',
+      '🎭 Deep Fake',
+      '👁️ Gesichtserkennung',
+      '🧠 Lernende Systeme',
+      '📊 Big Data',
+    ],
+    right: [
+      'Neue Arten von Algorithmen',   // 0
+      'Vernetzung einzelner Systeme', // 1
+      'Speicherkapazität',            // 2
+      'Sehr genaue Sensoren',         // 3
+      'Superschnelle Spezialprozessoren', // 4
+    ],
+    answers: [1, 4, 3, 0, 2],
+    // Auto→1=Vernetzung, Fake→4=Spez-Proz, Gesicht→3=Sensoren,
+    // Lernend→0=Algo, BigData→2=Speicher
+  },
+};
+
+/* ----------------------------------------------------------
+   PAIR COLOURS (one per connected pair)
+   ---------------------------------------------------------- */
+const PAIR_COLORS = [
+  '#E74C3C','#3498DB','#2ECC71','#9B59B6',
+  '#E67E22','#1ABC9C','#F39C12','#2980B9',
+  '#8E44AD','#16A085',
+];
+
+/* ----------------------------------------------------------
+   STATE  (per bandolino)
+   pairs: { leftIdx → displayPos }   (displayPos = index in rightOrder[])
+   rightOrder: shuffled array of original right-indices
+   ---------------------------------------------------------- */
+const state = {
+  1: { selectedLeft: null, pairs: {}, rightOrder: [], colorMap: {}, checked: false },
+  2: { selectedLeft: null, pairs: {}, rightOrder: [], colorMap: {}, checked: false },
+  3: { selectedLeft: null, pairs: {}, rightOrder: [], colorMap: {}, checked: false },
+};
+
+/* ----------------------------------------------------------
+   UTILS
+   ---------------------------------------------------------- */
+function shuffleIndices(len) {
+  const a = [...Array(len).keys()];
+  for (let i = len - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* origIdx at display position dp */
+function origAt(bNum, dp) { return state[bNum].rightOrder[dp]; }
+
+/* is the pair (li → dp) correct? */
+function isPairCorrect(bNum, li, dp) {
+  return origAt(bNum, dp) === BANDOLINOS[bNum].answers[li];
+}
+
+/* colour assigned to leftIdx li */
+function colorOf(bNum, li) {
+  return state[bNum].colorMap[li] || '#999';
+}
+
+let nextColorIdx = { 1:0, 2:0, 3:0 };
+
+/* ----------------------------------------------------------
+   INIT
+   ---------------------------------------------------------- */
+function initBandolino(bNum) {
+  const data = BANDOLINOS[bNum];
+  const s    = state[bNum];
+
+  s.selectedLeft = null;
+  s.pairs        = {};
+  s.colorMap     = {};
+  s.checked      = false;
+  s.rightOrder   = shuffleIndices(data.right.length);
+  nextColorIdx[bNum] = 0;
+
+  renderBandolino(bNum);
+}
+
+/* ----------------------------------------------------------
+   RENDER
+   ---------------------------------------------------------- */
+function renderBandolino(bNum) {
+  const data     = BANDOLINOS[bNum];
+  const s        = state[bNum];
+  const total    = data.left.length;
+
+  /* ── LEFT COLUMN ── */
+  const leftEl = document.getElementById(`b${bNum}-left`);
+  leftEl.innerHTML = '';
+
+  data.left.forEach((text, li) => {
+    const dp       = s.pairs[li];          // display-position (or undefined)
+    const isPaired = dp !== undefined;
+    const isSel    = s.selectedLeft === li;
+
+    const div = document.createElement('div');
+    div.className = 'match-item';
+    if (isSel)              div.classList.add('selected');
+    if (isPaired && !s.checked) div.classList.add('paired');
+
+    if (s.checked) {
+      if (!isPaired) {
+        div.classList.add('checked-unmatched');
+      } else if (isPairCorrect(bNum, li, dp)) {
+        div.classList.add('checked-correct');
+      } else {
+        div.classList.add('checked-wrong');
+      }
+    }
+
+    /* dot */
+    const dot = document.createElement('span');
+    dot.className = 'pair-dot';
+    if (isPaired && !s.checked) {
+      dot.style.background = colorOf(bNum, li);
+      dot.style.borderColor = colorOf(bNum, li);
+    } else { dot.classList.add('empty'); }
+    div.appendChild(dot);
+
+    /* text */
+    const span = document.createElement('span');
+    span.textContent = text;
+    span.style.whiteSpace = 'pre-line';
+    div.appendChild(span);
+
+    /* check icons + correct-note */
+    if (s.checked) {
+      const icon = document.createElement('span');
+      icon.className = 'check-icon';
+      if (!isPaired) {
+        icon.textContent = '—';
+      } else if (isPairCorrect(bNum, li, dp)) {
+        icon.textContent = '✅';
+      } else {
+        icon.textContent = '❌';
+        const note = document.createElement('div');
+        note.className = 'correct-note';
+        note.textContent = `Richtig: ${data.right[data.answers[li]]}`;
+        div.appendChild(note);
+      }
+      div.appendChild(icon);
+    }
+
+    if (!s.checked) div.addEventListener('click', () => clickLeft(bNum, li));
+    leftEl.appendChild(div);
+  });
+
+  /* ── RIGHT COLUMN ── */
+  const rightEl = document.getElementById(`b${bNum}-right`);
+  rightEl.innerHTML = '';
+
+  s.rightOrder.forEach((origIdx, dp) => {
+    const text = data.right[origIdx];
+
+    /* which leftIdx (if any) is paired to this display position? */
+    const pairedLi = Number(
+      Object.keys(s.pairs).find(k => s.pairs[k] === dp)
+    );
+    const hasPair  = !isNaN(pairedLi) && s.pairs[pairedLi] === dp;
+
+    const div = document.createElement('div');
+    div.className = 'match-item';
+    if (hasPair && !s.checked) div.classList.add('paired');
+
+    if (s.checked) {
+      if (!hasPair) {
+        div.classList.add('checked-unmatched');
+      } else if (isPairCorrect(bNum, pairedLi, dp)) {
+        div.classList.add('checked-correct');
+      } else {
+        div.classList.add('checked-wrong');
+      }
+    }
+
+    /* dot */
+    const dot = document.createElement('span');
+    dot.className = 'pair-dot';
+    if (hasPair && !s.checked) {
+      dot.style.background  = colorOf(bNum, pairedLi);
+      dot.style.borderColor = colorOf(bNum, pairedLi);
+    } else { dot.classList.add('empty'); }
+    div.appendChild(dot);
+
+    /* text */
+    const span = document.createElement('span');
+    span.textContent = text;
+    div.appendChild(span);
+
+    /* check icon */
+    if (s.checked && hasPair) {
+      const icon = document.createElement('span');
+      icon.className  = 'check-icon';
+      icon.textContent = isPairCorrect(bNum, pairedLi, dp) ? '✅' : '❌';
+      div.appendChild(icon);
+    }
+
+    if (!s.checked) div.addEventListener('click', () => clickRight(bNum, dp));
+    rightEl.appendChild(div);
+  });
+
+  /* ── CHECK BUTTON ── */
+  document.getElementById(`b${bNum}-check`).disabled =
+    s.checked || Object.keys(s.pairs).length < total;
+}
+
+/* ----------------------------------------------------------
+   CLICK HANDLERS
+   ---------------------------------------------------------- */
+function clickLeft(bNum, li) {
+  const s = state[bNum];
+  if (s.checked) return;
+  s.selectedLeft = (s.selectedLeft === li) ? null : li;
+  renderBandolino(bNum);
+}
+
+function clickRight(bNum, dp) {
+  const s = state[bNum];
+  if (s.checked) return;
+
+  if (s.selectedLeft !== null) {
+    const li = s.selectedLeft;
+
+    /* un-pair any existing connection to this right slot */
+    const existingLi = Number(Object.keys(s.pairs).find(k => s.pairs[k] === dp));
+    if (!isNaN(existingLi) && s.pairs[existingLi] === dp) {
+      delete s.pairs[existingLi];
+      delete s.colorMap[existingLi];
+    }
+    /* un-pair any existing connection FROM this left slot */
+    if (s.pairs[li] !== undefined) {
+      delete s.pairs[li];
+      delete s.colorMap[li];
+    }
+
+    /* create new pair + assign colour */
+    s.pairs[li]    = dp;
+    s.colorMap[li] = PAIR_COLORS[nextColorIdx[bNum]++ % PAIR_COLORS.length];
+    s.selectedLeft = null;
+
+    /* pop animation on the matched right item */
+    setTimeout(() => {
+      const items = document.getElementById(`b${bNum}-right`)
+                            .querySelectorAll('.match-item');
+      if (items[dp]) {
+        items[dp].classList.remove('pop-in');
+        void items[dp].offsetWidth;
+        items[dp].classList.add('pop-in');
+      }
+    }, 0);
+
+  } else {
+    /* clicking right with no selection: unpair */
+    const existingLi = Number(Object.keys(s.pairs).find(k => s.pairs[k] === dp));
+    if (!isNaN(existingLi) && s.pairs[existingLi] === dp) {
+      delete s.pairs[existingLi];
+      delete s.colorMap[existingLi];
+    }
+  }
+
+  renderBandolino(bNum);
+}
+
+/* ----------------------------------------------------------
+   CHECK
+   ---------------------------------------------------------- */
+function checkBandolino(bNum) {
+  const data = BANDOLINOS[bNum];
+  const s    = state[bNum];
+  s.checked  = true;
+
+  let correct = 0;
+  data.left.forEach((_, li) => {
+    const dp = s.pairs[li];
+    if (dp !== undefined && isPairCorrect(bNum, li, dp)) correct++;
+  });
+
+  const total = data.left.length;
+  const pct   = Math.round((correct / total) * 100);
+  const emoji = correct === total ? '🎉' : correct >= total * .6 ? '👍' : '💪';
+
+  const badge = document.getElementById(`b${bNum}-score`);
+  badge.textContent = `${emoji} ${correct} von ${total} richtig (${pct} %)`;
+  badge.classList.add('visible');
+
+  document.getElementById(`b${bNum}-check`).disabled = true;
+  renderBandolino(bNum);
+}
+
+/* ----------------------------------------------------------
+   RESET
+   ---------------------------------------------------------- */
+function resetBandolino(bNum) {
+  document.getElementById(`b${bNum}-score`).classList.remove('visible');
+  initBandolino(bNum);
+}
+
+/* ----------------------------------------------------------
+   TAB NAVIGATION
+   ---------------------------------------------------------- */
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p  => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`panel-${id}`).classList.add('active');
+  const idx = { start:0, b1:1, b2:2, b3:3, info:4 }[id];
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* ----------------------------------------------------------
+   INIT ON LOAD
+   ---------------------------------------------------------- */
+initBandolino(1);
+initBandolino(2);
+initBandolino(3);
+</script>
+</body>
+</html>
